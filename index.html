@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EVA - OmniParser + Gemini Testing</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+        }
+        
+        h1 {
+            text-align: center;
+            color: #667eea;
+            margin-bottom: 30px;
+        }
+        
+        .status {
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: center;
+            font-weight: 600;
+        }
+        
+        .status.success { background: #d4edda; color: #155724; }
+        .status.error { background: #f8d7da; color: #721c24; }
+        
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+        
+        .card {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 15px;
+        }
+        
+        .card h2 {
+            color: #764ba2;
+            margin-bottom: 20px;
+        }
+        
+        input[type="file"] {
+            width: 100%;
+            padding: 10px;
+            border: 2px dashed #667eea;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-bottom: 15px;
+        }
+        
+        .preview {
+            width: 100%;
+            max-height: 400px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            margin: 15px 0;
+        }
+        
+        .preview img {
+            width: 100%;
+            height: auto;
+            display: block;
+            border-radius: 8px;
+        }
+        
+        input[type="number"], textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            font-size: 1em;
+        }
+        
+        textarea {
+            min-height: 100px;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            resize: vertical;
+        }
+        
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 14px;
+            border-radius: 8px;
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            transition: transform 0.2s;
+        }
+        
+        button:hover { transform: translateY(-2px); }
+        button:disabled { background: #ccc; cursor: not-allowed; }
+        
+        .output {
+            background: #fff;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .output pre {
+            background: #f4f4f4;
+            padding: 15px;
+            border-radius: 8px;
+            overflow-x: auto;
+            font-size: 0.9em;
+            line-height: 1.6;
+        }
+        
+        .result-box {
+            background: linear-gradient(135deg, #84fab0 0%, #8fd3f4 100%);
+            padding: 30px;
+            border-radius: 15px;
+            margin-top: 30px;
+        }
+        
+        .result-box h2 { color: #1e3c72; margin-bottom: 20px; }
+        
+        .result-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+        }
+        
+        .highlight {
+            background: #fff3cd;
+            padding: 15px;
+            border-left: 4px solid #ffc107;
+            border-radius: 5px;
+            margin-top: 10px;
+            font-family: monospace;
+        }
+        
+        @media (max-width: 1200px) {
+            .grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎯 EVA - OmniParser + Gemini AI Testing Platform</h1>
+        
+        <div class="status" id="status">⏳ Checking backend connection...</div>
+        
+        <div class="grid">
+            <div class="card">
+                <h2>📸 Step 7: OmniParser</h2>
+                <input type="file" id="screenshot" accept="image/*" onchange="loadImage(event)">
+                <div class="preview" id="preview" style="display:none;"></div>
+                
+                <label>Width: <input type="number" id="width" value="1920"></label>
+                <label>Height: <input type="number" id="height" value="1080"></label>
+                
+                <button onclick="runOmniParser()" id="parseBtn" disabled>🔍 Extract Coordinates</button>
+                
+                <div class="output" id="omniOutput" style="display:none;">
+                    <h3>Output:</h3>
+                    <pre id="omniResult"></pre>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h2>🤖 Step 8: Gemini Filtering</h2>
+                <label>Execution Step:</label>
+                <textarea id="step" placeholder="e.g., click search bar">click search bar</textarea>
+                
+                <label>OmniParser Data (auto-filled):</label>
+                <textarea id="omniData" readonly></textarea>
+                
+                <button onclick="runGemini()" id="geminiBtn" disabled>🎯 Filter Coordinates</button>
+                
+                <div class="output" id="geminiOutput" style="display:none;">
+                    <h3>Output:</h3>
+                    <pre id="geminiResult"></pre>
+                </div>
+            </div>
+        </div>
+        
+        <div class="result-box" id="final" style="display:none;">
+            <h2>✅ Final Output for C Executor</h2>
+            <div class="result-card">
+                <div class="highlight" id="executor"></div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+    const BACKEND = 'http://localhost:5000';
+    const GEMINI_KEY = 'AIzaSyC4sLTGwbq8UWdYx5U6m6Zs4lst1_CsRFE';
+    const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent?key=${GEMINI_KEY}`;
+    
+    let imageData = null;
+    let elements = [];
+    
+    async function checkBackend() {
+        try {
+            const res = await fetch(`${BACKEND}/api/health`);
+            if (res.ok) {
+                document.getElementById('status').className = 'status success';
+                document.getElementById('status').textContent = '✅ Backend Connected! OmniParser Ready.';
+                document.getElementById('parseBtn').disabled = false;
+            } else throw new Error();
+        } catch {
+            document.getElementById('status').className = 'status error';
+            document.getElementById('status').textContent = '❌ Backend Not Running! Start omniparser_backend.py first.';
+        }
+    }
+    
+    function loadImage(e) {
+        const file = e.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                imageData = ev.target.result;
+                const preview = document.getElementById('preview');
+                preview.style.display = 'block';
+                preview.innerHTML = `<img src="${imageData}">`;
+            };
+            reader.readAsDataURL(file);
+        }
+    }
+    
+    async function runOmniParser() {
+        if (!imageData) return alert('Upload screenshot first!');
+        
+        const btn = document.getElementById('parseBtn');
+        btn.disabled = true;
+        btn.textContent = '⏳ Processing...';
+        
+        try {
+            const res = await fetch(`${BACKEND}/api/parse-screen`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    image: imageData,
+                    width: document.getElementById('width').value,
+                    height: document.getElementById('height').value
+                })
+            });
+            
+            const data = await res.json();
+            
+            if (data.success) {
+                elements = data.elements;
+                
+                let output = `Resolution: ${data.resolution}\n`;
+                output += `Total Elements: ${data.total_elements}\n\n`;
+                output += '='.repeat(60) + '\n\n';
+                
+                data.elements.forEach(el => {
+                    output += `ID: ${el.id}\n`;
+                    output += `Label: ${el.label}\n`;
+                    output += `Position: (${el.x}, ${el.y})\n`;
+                    output += `Type: ${el.type}\n`;
+                    output += `Confidence: ${(el.confidence * 100).toFixed(1)}%\n`;
+                    output += '-'.repeat(60) + '\n';
+                });
+                
+                document.getElementById('omniResult').textContent = output;
+                document.getElementById('omniOutput').style.display = 'block';
+                document.getElementById('omniData').value = JSON.stringify(elements, null, 2);
+                document.getElementById('geminiBtn').disabled = false;
+            } else {
+                alert('Error: ' + data.error);
+            }
+        } catch (err) {
+            alert('Error: ' + err.message);
+        } finally {
+            btn.disabled = false;
+            btn.textContent = '🔍 Extract Coordinates';
+        }
+    }
+    
+    async function runGemini() {
+        const step = document.getElementById('step').value.trim();
+        if (!step || elements.length === 0) return alert('Run OmniParser first and enter a step!');
+        
+        const btn = document.getElementById('geminiBtn');
+        btn.disabled = true;
+        btn.textContent = '⏳ Analyzing...';
+        
+        try {
+            const textElements = elements.filter(el => el.type === 'text');
+            const clickableElements = elements.filter(el => el.type === 'clickable' || el.type === 'button').slice(0, 20);
+            const relevantElements = [...textElements, ...clickableElements];
+            
+            const prompt = `You are a coordinate filter for EVA assistant.
+
+Elements on screen:
+${JSON.stringify(relevantElements, null, 2)}
+
+User command: "${step}"
+
+Find the best matching element. Return ONLY valid JSON:
+{"found": true, "label": "element name", "x": 123, "y": 456, "operation": "click", "reasoning": "explanation"}`;
+
+            const res = await fetch(GEMINI_URL, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    contents: [{parts: [{text: prompt}]}]
+                })
+            });
+            
+            if (!res.ok) {
+                const errorText = await res.text();
+                throw new Error(`API error ${res.status}: ${errorText.substring(0, 200)}`);
+            }
+            
+            const data = await res.json();
+            const text = data.candidates[0].content.parts[0].text;
+            
+            let json = text.replace(/``````/g, '').trim();
+            const start = json.indexOf('{');
+            const end = json.lastIndexOf('}');
+            json = json.substring(start, end + 1);
+            
+            const result = JSON.parse(json);
+            
+            let output = `Step: "${step}"\n\n${'='.repeat(60)}\n\n`;
+            
+            if (result.found) {
+                output += `✅ Found: ${result.label}\n`;
+                output += `Coordinate: (${result.x}, ${result.y})\n`;
+                output += `Operation: ${result.operation}\n\n`;
+                output += `Reasoning: ${result.reasoning}`;
+                
+                document.getElementById('executor').textContent = 
+                    `Coordinate: (${result.x}, ${result.y})\nOperation: ${result.operation}\nTarget: ${result.label}`;
+                document.getElementById('final').style.display = 'block';
+            } else {
+                output += `❌ Not found\n${result.reasoning}`;
+                document.getElementById('final').style.display = 'none';
+            }
+            
+            document.getElementById('geminiResult').textContent = output;
+            document.getElementById('geminiOutput').style.display = 'block';
+            
+        } catch (err) {
+            alert('Error: ' + err.message);
+            console.error(err);
+        } finally {
+            btn.disabled = false;
+            btn.textContent = '🎯 Filter Coordinates';
+        }
+    }
+    
+    checkBackend();
+    </script>
+</body>
+</html>
